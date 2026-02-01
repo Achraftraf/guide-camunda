@@ -62,6 +62,12 @@ class Program
         return ZeebeClient.Builder()
             .UseGatewayAddress(address)
             .UseTransportEncryption()
+            .UseAccessTokenSupplier(new SimpleCamundaTokenProvider(
+                authServer,
+                clientId,
+                clientSecret,
+                "zeebe.camunda.io"
+            ))
             .Build();
     }
 
