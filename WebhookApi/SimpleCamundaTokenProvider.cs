@@ -1,7 +1,6 @@
 using System;
 using System.Net.Http;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Zeebe.Client.Api.Builder;
@@ -50,9 +49,9 @@ public class SimpleCamundaTokenProvider : IAccessTokenSupplier
         response.EnsureSuccessStatusCode();
 
         var json = await response.Content.ReadAsStringAsync(cancellationToken);
-        var node = JsonNode.Parse(json);
-        _cachedToken = node["access_token"].ToString();
-        var expiresIn = node["expires_in"].GetValue<int>();
+        using var doc = JsonDocument.Parse(json);
+        _cachedToken = doc.RootElement.GetProperty("access_token").GetString() ?? "";
+        int expiresIn = doc.RootElement.GetProperty("expires_in").GetInt32();
         _expiry = DateTime.UtcNow.AddSeconds(expiresIn - 30); // Buffer
 
         return _cachedToken;

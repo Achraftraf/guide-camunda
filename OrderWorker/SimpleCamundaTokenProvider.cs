@@ -1,7 +1,6 @@
 using System;
 using System.Net.Http;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Zeebe.Client.Api.Builder;
@@ -16,12 +15,12 @@ public class SimpleCamundaTokenProvider : IAccessTokenSupplier
     private string _cachedToken;
     private DateTime _expiry;
 
-    public SimpleCamundaTokenProvider(string authServer, string clientId, string clientSecret, string audience)
+    public SimpleCamundaTokenProvider(string authServer, string clientId, string clientSecret)
     {
         _authServer = authServer;
         _clientId = clientId;
         _clientSecret = clientSecret;
-        _audience = audience;
+        _audience = "zeebe.camunda.io"; // Standard for Camunda 8 SaaS
         _httpClient = new HttpClient();
     }
 
@@ -50,9 +49,12 @@ public class SimpleCamundaTokenProvider : IAccessTokenSupplier
         response.EnsureSuccessStatusCode();
 
         var json = await response.Content.ReadAsStringAsync(cancellationToken);
-        var node = JsonNode.Parse(json);
-        _cachedToken = node["access_token"].ToString();
-        var expiresIn = node["expires_in"].GetValue<int>();
+        using var doc = JsonDocument.Parse(json);
+        _cachedToken = doc.RootElement.GetProperty("access_token").GetString() ?? "";
+        
+        Console.WriteLine($" [Auth] Token retrieved: {_cachedToken.Substring(0, 10)}...");
+
+        int expiresIn = doc.RootElement.GetProperty("expires_in").GetInt32();
         _expiry = DateTime.UtcNow.AddSeconds(expiresIn - 30); // Buffer
 
         return _cachedToken;
