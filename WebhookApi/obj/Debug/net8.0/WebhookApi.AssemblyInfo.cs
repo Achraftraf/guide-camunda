@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WebhookApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a7f5ee0958b28843b886dc79e1d0be95efc4ecbc")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bd4903e7bb292d403f9b09c5015d596277b03be4")]
 [assembly: System.Reflection.AssemblyProductAttribute("WebhookApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WebhookApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

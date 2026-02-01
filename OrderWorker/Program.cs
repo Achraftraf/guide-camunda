@@ -57,6 +57,20 @@ class Program
             Console.WriteLine("\n ✓ Worker registered successfully!");
             Console.WriteLine(" Listening for job type: 'process-order'");
             Console.WriteLine(" Worker name: order-worker-main");
+            
+            // Register second worker for send-message
+            var sendMessageWorker = client.NewWorker()
+                .JobType("send-message")
+                .Handler(HandleSendMessage)
+                .MaxJobsActive(5)
+                .Name("send-message-worker")
+                .Timeout(TimeSpan.FromSeconds(30))
+                .PollInterval(TimeSpan.FromSeconds(1))
+                .PollingTimeout(TimeSpan.FromSeconds(10))
+                .Open();
+                
+            Console.WriteLine(" ✓ Send Message Worker registered!");
+            Console.WriteLine(" Listening for job type: 'send-message'");
             Console.WriteLine("========================================\n");
 
             // Heartbeat loop

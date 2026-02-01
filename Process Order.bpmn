@@ -1,42 +1,158 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0fazpkm" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.43.1" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0fazpkm" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.43.1" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
   <bpmn:process id="order_process" isExecutable="true">
-    <bpmn:extensionElements />
-    <bpmn:endEvent id="Event_0o49czs">
-      <bpmn:incoming>Flow_0h814is</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:sequenceFlow id="Flow_01d00tr" sourceRef="StartEvent_1" targetRef="order_process_service" />
-    <bpmn:sequenceFlow id="Flow_0h814is" sourceRef="order_process_service" targetRef="Event_0o49czs" />
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_to_gateway</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_to_gateway" sourceRef="StartEvent_1" targetRef="Gateway_amount_check" />
+    <bpmn:exclusiveGateway id="Gateway_amount_check" name="Check Amount" default="Flow_manual_approve">
+      <bpmn:incoming>Flow_to_gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_auto_approve</bpmn:outgoing>
+      <bpmn:outgoing>Flow_manual_approve</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_auto_approve" name="Amount &gt; 900" sourceRef="Gateway_amount_check" targetRef="order_process_service">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=amount &gt; 900</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_manual_approve" name="Amount ≤ 900" sourceRef="Gateway_amount_check" targetRef="manual_approval_task" />
+    <bpmn:userTask id="manual_approval_task" name="Manual Approval Required">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_manual_approve</bpmn:incoming>
+      <bpmn:outgoing>Flow_after_manual</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_after_manual" sourceRef="manual_approval_task" targetRef="order_process_service" />
     <bpmn:serviceTask id="order_process_service" name="Process Order">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="process-order" />
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_01d00tr</bpmn:incoming>
-      <bpmn:outgoing>Flow_0h814is</bpmn:outgoing>
+      <bpmn:incoming>Flow_auto_approve</bpmn:incoming>
+      <bpmn:incoming>Flow_after_manual</bpmn:incoming>
+      <bpmn:outgoing>Flow_1wf40f5</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:startEvent id="StartEvent_1">
-      <bpmn:outgoing>Flow_01d00tr</bpmn:outgoing>
-    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_1wf40f5" sourceRef="order_process_service" targetRef="receive_task" />
+    <bpmn:receiveTask id="receive_task" name="timer" messageRef="Message_0nailkm">
+      <bpmn:incoming>Flow_1wf40f5</bpmn:incoming>
+      <bpmn:outgoing>Flow_0ehs1uy</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:boundaryEvent id="isdone" name="done" attachedToRef="receive_task">
+      <bpmn:outgoing>Flow_1483wuu</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_1qh99p0">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT20S</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="user_2" name="Manual Approval Required 2">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1483wuu</bpmn:incoming>
+      <bpmn:outgoing>Flow_to_send_message</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_1483wuu" sourceRef="isdone" targetRef="user_2" />
+    <bpmn:sequenceFlow id="Flow_to_send_message" sourceRef="user_2" targetRef="send_message_task" />
+    <bpmn:serviceTask id="send_message_task" name="Send Message">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-message" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_to_send_message</bpmn:incoming>
+      <bpmn:outgoing>Flow_after_send</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Event_end_after_message">
+      <bpmn:incoming>Flow_after_send</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_after_send" sourceRef="send_message_task" targetRef="Event_end_after_message" />
+    <bpmn:endEvent id="Event_1jhk46z">
+      <bpmn:incoming>Flow_0ehs1uy</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0ehs1uy" sourceRef="receive_task" targetRef="Event_1jhk46z" />
   </bpmn:process>
+  <bpmn:message id="Message_0nailkm" name="isdone">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=order_id" />
+    </bpmn:extensionElements>
+  </bpmn:message>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="order_process">
-      <bpmndi:BPMNShape id="Activity_0zso8le_di" bpmnElement="order_process_service">
-        <dc:Bounds x="390" y="80" width="100" height="80" />
-        <bpmndi:BPMNLabel />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
         <dc:Bounds x="152" y="102" width="36" height="36" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_0o49czs_di" bpmnElement="Event_0o49czs">
-        <dc:Bounds x="722" y="102" width="36" height="36" />
+      <bpmndi:BPMNShape id="Gateway_amount_check_di" bpmnElement="Gateway_amount_check" isMarkerVisible="true">
+        <dc:Bounds x="245" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="232" y="65" width="76" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Flow_01d00tr_di" bpmnElement="Flow_01d00tr">
+      <bpmndi:BPMNShape id="Activity_manual_di" bpmnElement="manual_approval_task">
+        <dc:Bounds x="360" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_service_di" bpmnElement="order_process_service">
+        <dc:Bounds x="520" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_10dizm9_di" bpmnElement="receive_task">
+        <dc:Bounds x="690" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0b76ry1" bpmnElement="user_2">
+        <dc:Bounds x="840" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_send_msg" bpmnElement="send_message_task">
+        <dc:Bounds x="1000" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_end_msg_di" bpmnElement="Event_end_after_message">
+        <dc:Bounds x="1162" y="222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1jhk46z_di" bpmnElement="Event_1jhk46z">
+        <dc:Bounds x="862" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0vatwks_di" bpmnElement="isdone">
+        <dc:Bounds x="722" y="142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="728" y="185" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_to_gateway_di" bpmnElement="Flow_to_gateway">
         <di:waypoint x="188" y="120" />
-        <di:waypoint x="390" y="120" />
+        <di:waypoint x="245" y="120" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0h814is_di" bpmnElement="Flow_0h814is">
-        <di:waypoint x="490" y="120" />
-        <di:waypoint x="722" y="120" />
+      <bpmndi:BPMNEdge id="Flow_auto_di" bpmnElement="Flow_auto_approve">
+        <di:waypoint x="295" y="120" />
+        <di:waypoint x="520" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="370" y="102" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_manual_di" bpmnElement="Flow_manual_approve">
+        <di:waypoint x="270" y="145" />
+        <di:waypoint x="270" y="220" />
+        <di:waypoint x="360" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="275" y="180" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_after_manual_di" bpmnElement="Flow_after_manual">
+        <di:waypoint x="460" y="220" />
+        <di:waypoint x="570" y="220" />
+        <di:waypoint x="570" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1wf40f5_di" bpmnElement="Flow_1wf40f5">
+        <di:waypoint x="620" y="120" />
+        <di:waypoint x="690" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1483wuu_di" bpmnElement="Flow_1483wuu">
+        <di:waypoint x="740" y="178" />
+        <di:waypoint x="740" y="240" />
+        <di:waypoint x="840" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_to_send_msg_di" bpmnElement="Flow_to_send_message">
+        <di:waypoint x="940" y="240" />
+        <di:waypoint x="1000" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_after_send_di" bpmnElement="Flow_after_send">
+        <di:waypoint x="1100" y="240" />
+        <di:waypoint x="1162" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ehs1uy_di" bpmnElement="Flow_0ehs1uy">
+        <di:waypoint x="790" y="120" />
+        <di:waypoint x="862" y="120" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

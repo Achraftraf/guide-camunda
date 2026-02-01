@@ -75,14 +75,14 @@ public class WebhookController : ControllerBase
             Console.WriteLine($"Parsing Error: {ex.Message} - proceeding with partial data");
         }
 
-        Console.WriteLine($"Extracted: {orderId} - {customerName}");
+        Console.WriteLine($"Extracted: {orderId} - {customerName} - Amount: {amount}");
 
         var variables = JsonSerializer.Serialize(new
         {
             platform = "grist",
             order_id = orderId,
             customer_name = customerName,
-            amount = amount,
+            amount = (double)amount,  // Explicitly cast to double for Camunda
             grist_row_id = gristRowId
         });
 
